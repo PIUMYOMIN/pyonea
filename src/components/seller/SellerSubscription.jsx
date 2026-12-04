@@ -143,6 +143,7 @@ const UpgradeModal = ({ plan, paymentMethods, onConfirm, onCancel, loading }) =>
 
     let cancelled = false;
     const pollPayment = async () => {
+      if (autoSubmittedRef.current) return;
       try {
         const res = await api.post('/seller/subscription/payment-session/verify', {
           payment_method: method,
@@ -152,7 +153,11 @@ const UpgradeModal = ({ plan, paymentMethods, onConfirm, onCancel, loading }) =>
         if (!cancelled && res.data?.paid) {
           autoSubmittedRef.current = true;
           setPaymentDetected(true);
-          await onConfirm(session.reference, method);
+          const activated = await onConfirm(session.reference, method);
+          if (!activated && !cancelled) {
+            autoSubmittedRef.current = false;
+            setPaymentDetected(false);
+          }
         }
       } catch {
         // Keep the modal quiet while waiting; the seller can still submit manually.
@@ -287,7 +292,7 @@ const UpgradeModal = ({ plan, paymentMethods, onConfirm, onCancel, loading }) =>
             <div className="flex items-center justify-center gap-2 text-xs text-green-700 dark:text-green-300">
               <span className="inline-block h-2 w-2 rounded-full bg-green-500 animate-pulse" />
               {paymentDetected
-                ? t('subscription.payment_detected', 'Payment detected. Submitting request...')
+                ? t('subscription.payment_detected', 'Payment confirmed. Activating your plan...')
                 : t('subscription.waiting_payment_confirmation', 'Waiting for payment confirmation...')}
             </div>
           </div>
@@ -388,11 +393,14 @@ const SellerSubscription = () => {
         setModal(null);
         await load();
         await refetchSubscription();
+        return true;
       } else {
         setError(res.data.message ?? t('subscription.upgrade_failed'));
+        return false;
       }
     } catch (e) {
       setError(e.response?.data?.message ?? t('subscription.upgrade_failed_retry'));
+      return false;
     } finally {
       setUpgrading(false);
     }

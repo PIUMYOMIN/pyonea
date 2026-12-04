@@ -37,7 +37,8 @@ const typeIcon = (type) => {
     case 'seller_approved': return <BuildingStorefrontIcon    className={`${cls} text-green-500`} />;
     case 'seller_rejected': return <XMarkIcon                 className={`${cls} text-red-500`} />;
     case 'subscription_request':
-    case 'subscription_approved': return <CheckCircleIcon      className={`${cls} text-green-500`} />;
+    case 'subscription_approved':
+    case 'subscription_activated': return <CheckCircleIcon      className={`${cls} text-green-500`} />;
     case 'subscription_rejected': return <XMarkIcon            className={`${cls} text-red-500`} />;
     case 'rfq_created':
     case 'rfq_quote_received':
