@@ -56,13 +56,35 @@ const ProductManagement = () => {
     if (showLoading) setLoading(true);
     setError("");
     try {
-      const response = await api.get("/seller/products");
-      if (response.data.success) {
-        setProducts(response.data.data || []);
-        setProductLimitUsage(response.data.meta?.subscription_usage || null);
-      } else {
-        setError(response.data.message || t("seller.product.errors.fetch_failed"));
-      }
+      const pageSize = 100;
+      const allProducts = [];
+      let page = 1;
+      let lastPage = 1;
+      let subscriptionUsage = null;
+
+      do {
+        const response = await api.get("/seller/products", {
+          params: { page, per_page: pageSize },
+        });
+
+        if (!response.data.success) {
+          setError(response.data.message || t("seller.product.errors.fetch_failed"));
+          return;
+        }
+
+        if (Array.isArray(response.data.data)) {
+          allProducts.push(...response.data.data);
+        }
+
+        if (page === 1) {
+          subscriptionUsage = response.data.meta?.subscription_usage || null;
+        }
+        lastPage = Math.max(1, Number(response.data.meta?.last_page) || 1);
+        page += 1;
+      } while (page <= lastPage);
+
+      setProducts(allProducts);
+      setProductLimitUsage(subscriptionUsage);
     } catch (err) {
       console.error("Error fetching products:", err);
       setError(err.response?.data?.message || err.message || t("seller.product.errors.fetch_failed"));
